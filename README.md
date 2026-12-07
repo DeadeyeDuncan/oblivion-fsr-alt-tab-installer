@@ -2,69 +2,70 @@
 
 # FSR Alt-Tab Workaround installer 1.2
 
-Source for DeadeyeDuncan1337's [Oblivion Remastered mod 5643](https://www.nexusmods.com/oblivionremastered/mods/5643).
+Source for DeadeyeDuncan1337's [Oblivion Remastered mod 5643](https://www.nexusmods.com/oblivionremastered/mods/5643): a small Windows installer that applies, and can remove, two Engine.ini settings for the FSR alt-tab issue.
 
-These C# files are the historical **v1.2 installer source**. The current Nexus **v1.3 Manual Edition**, uploaded September 19, 2026, is text-only and contains no executable or script. This documentation update does not release a new installer.
+![Platform: Windows](https://img.shields.io/badge/platform-Windows-blue)
 
-## Current manual release
+> [!IMPORTANT]
+> These C# files are the historical **v1.2 installer source**. The current Nexus **v1.3 Manual Edition**, uploaded September 19, 2026, is text-only and contains no executable or script. This repository does not release a new installer.
 
-The [v1.3 description](https://www.nexusmods.com/oblivionremastered/mods/5643?tab=description) specifies:
+## Features
 
-```ini
-[SystemSettings]
-r.FidelityFX.FI.OverrideSwapChainDX12=0
-vts.ToggleFSR3OnPauseMenu=0
-```
+- **Two settings only**: sets `r.FidelityFX.FI.OverrideSwapChainDX12=0` and `vts.ToggleFSR3OnPauseMenu=1` in `[SystemSettings]`.
+- **Finds Engine.ini**: checks the Windows and WinGDK config folders under Documents, with a Browse button as fallback.
+- **Backup first**: saves an original backup and an XML recovery record next to Engine.ini.
+- **Safe writes**: writes through a temporary file and `File.Replace`, keeping the file's encoding (including UTF-16).
+- **Clean removal**: restores the previous key lines, keeps unrelated edits, and leaves backups in place.
+- **Refuses risky changes**: stops if Oblivion is running, the file is read-only, or the two settings changed since install.
+- **Nothing hidden**: no network calls, registry edits, DLL injection, startup entries or elevation request.
+- **No dependencies**: builds with the .NET Framework 4.x C# compiler; no NuGet packages or downloads.
 
-Menu recovery is disabled to avoid menu-exit lag. Disabling the native AMD swap chain can reduce smoothness; this workaround is a tradeoff, not a general performance improvement. Only one Steam setup was tested in-game; WinGDK/Game Pass and third-party frame-generation combinations remain unverified. The [v1.3 manual file](https://www.nexusmods.com/oblivionremastered/mods/5643?tab=files&file_id=23734) is separate from this repository's installer source.
+## Quick start
 
-**Do not rerun this v1.2 installer to upgrade to the manual settings:** it writes `vts.ToggleFSR3OnPauseMenu=1`. If an existing installer-managed file is manually changed to `0`, its old Remove operation may refuse because the recorded installation values changed. Preserve the original backup and recovery record; do not delete them to force an operation. A manual-only installation has no installer recovery record, so prior values must be restored from the user's own backup.
+### Current manual release (v1.3)
 
-Close the game before changing configuration and restart afterward. Confirm the configuration actually used by your edition; values in a file alone do not prove in-game effectiveness.
+1. Close the game.
+2. Add these lines to your Engine.ini, as given in the [v1.3 description](https://www.nexusmods.com/oblivionremastered/mods/5643?tab=description):
 
-## Build
+   ```ini
+   [SystemSettings]
+   r.FidelityFX.FI.OverrideSwapChainDX12=0
+   vts.ToggleFSR3OnPauseMenu=0
+   ```
 
-On 64-bit Windows with the .NET Framework 4.x C# compiler installed, open Command Prompt in this directory and run `build.cmd`. No NuGet packages or downloads are needed.
+3. Restart the game. Confirm the configuration your edition actually uses; values in a file alone do not prove in-game effectiveness.
 
-The exact production compilation command is:
+The [v1.3 manual file](https://www.nexusmods.com/oblivionremastered/mods/5643?tab=files&file_id=23734) is separate from this repository's installer source.
 
-```bat
-"%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /r:System.Xml.Linq.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll "/out:Apply FSR Fix.exe" App.cs Fix.cs
-```
+### Build the v1.2 installer from source
 
-Do not define TEST for the production build. Compiler/build timestamps and environment differences can change binary hashes on rebuilding; this is not a claim of byte-for-byte reproducibility.
+1. Use 64-bit Windows with the .NET Framework 4.x C# compiler installed.
+2. Open Command Prompt in this directory and run `build.cmd`. It produces `Apply FSR Fix.exe`.
+3. Run `test.cmd` to build and run the tests against temporary Engine.ini fixtures.
 
-## Tests
+## Settings
 
-Run `test.cmd`. Tests use temporary Engine.ini fixtures and leave their location in the output. The TEST symbol omits the running-game check only in the test executable. Production checks for running Oblivion processes before editing. Tests cover duplicate keys, other sections, repeat application, UTF-16 encoding, backups, removal, later unrelated edits, and refusal when target settings changed. Full UI and game-restart validation were pending at release.
+| Setting | v1.2 installer | v1.3 manual | What it does |
+|---|---|---|---|
+| `r.FidelityFX.FI.OverrideSwapChainDX12` | `0` | `0` | Disables the native AMD swap chain |
+| `vts.ToggleFSR3OnPauseMenu` | `1` | `0` | Menu recovery; off in v1.3 to avoid menu-exit lag |
 
-## Behavior and review scope
+- Disabling the native AMD swap chain can reduce smoothness. This workaround is a tradeoff, not a general performance improvement.
+- Only one Steam setup was tested in-game. WinGDK/Game Pass and third-party frame-generation combinations remain unverified.
 
-- App.cs: Windows Forms interface; resolves Windows' Documents known folder, searches Windows/WinGDK configurations, and provides a file picker if necessary.
-- Fix.cs: changes only `r.FidelityFX.FI.OverrideSwapChainDX12=0` and `vts.ToggleFSR3OnPauseMenu=1` within `[SystemSettings]` in the selected Engine.ini.
-- Apply saves an original backup and XML recovery record alongside Engine.ini. Writes use a temporary file and File.Replace.
-- Remove restores previously recorded key lines, retains unrelated edits, leaves backups, and refuses removal if the target values changed afterward.
-- Applying over an existing manual tweak records that tweak as the prior state; removal returns to it.
-- No network calls, shell execution, DLL injection, registry modification, startup persistence or elevation request. Process enumeration is used to detect a running game.
-- Executable is unsigned and uncompressed; no packer or obfuscator is used.
+### Upgrading from the v1.2 installer
 
-## Reported limitations
+- **Do not rerun the v1.2 installer** to get the manual settings: it writes `vts.ToggleFSR3OnPauseMenu=1`.
+- If you manually change an installer-managed file to `0`, the old Remove operation may refuse because the recorded values changed.
+- Keep the original backup and recovery record; do not delete them to force an operation.
+- A manual-only install has no installer recovery record. Restore prior values from your own backup.
 
-Two [public comments](https://www.nexusmods.com/oblivionremastered/mods/5643?tab=posts) report failure or reduced smoothness without enough hardware/settings/version detail to reproduce them. These gameplay reports remain unresolved; installer tests do not establish frame-pacing behavior. Useful follow-up details are edition/store, installed mod version, GPU/driver, upscaler/frame-generation settings, other frame-generation mods, restart status, and gameplay versus menu-exit behavior. Share only the two relevant settings rather than whole configurations, personal paths, or account information.
+## More documentation
 
-## Historical v1.2 archive identification
-
-The author archived the original Nexus file after finding an issue. The replacement was approved immediately; support subsequently examined that new version. The old archive's review history is not an unresolved quarantine affecting the current manual release.
-
-Original ZIP SHA-256:
-`728095cdf5c1d2a64ec947003bf6eb4b91335d20c91bd0ff4b61b9272a26c74f`
-
-[VirusTotal archive report](https://www.virustotal.com/gui/file/728095cdf5c1d2a64ec947003bf6eb4b91335d20c91bd0ff4b61b9272a26c74f)
-
-At inspection on September 13, 2026, this historical archive report showed 1/68 detections: MaxSecure `Trojan.Malware.300983.susgen`. This dated result identifies the old archive only; it is not a verdict on the replacement manual release.
+- [Installer behavior, build and tests](docs/installer-v1.2.md): review scope, exact compile command, test coverage.
+- [Reported limitations and v1.2 archive history](docs/reports-and-archive.md): open gameplay reports, original ZIP SHA-256 and VirusTotal result.
 
 ## Credits
 
 - **DeadeyeDuncan1337** — mod author, project direction, in-game testing, feedback, and publishing.
 - **OpenAI Codex (AI assistant)** — assistance investigating the workaround, implementing the installer and tests, writing documentation, and creating the page artwork.
-
